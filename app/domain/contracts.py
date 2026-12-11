@@ -1,22 +1,57 @@
-PROFILE = {'title': '街线短报·本地专栏订阅提示', 'direction': '地方新闻多触点归因与成熟样本推荐',
-           'summary': '街线短报 4 位订阅运营每周把可售地方专栏嵌入试读版。曝光、试读和支付有不同入账节奏，同一读者多次试读时需找到最近一次可归因的提示。',
-           'object': '地方付费专栏会员的试读触点及支付凭据', 'outcome': '含成熟曝光、付费人数和暂缺回执的付费专栏推荐序列',
-           'workflow': ['08:30 导入北区两篇同价地方专栏。', '09:00 观察窗口内试读与归因分母。',
-                        '09:40 核验一笔迟到但支付日期仍在窗内的到账。', '09:50 同笔支付重试不再计数。',
-                        '10:10 专栏排序随成熟回执变化。', '11:00 原车站专栏仍可从北区偏好中找到。']}
-POLICY = {'window': 7, 'lookback': 35, 'prior_paid': 2, 'prior_trials': 4, 'batch_level': 'daily'}
-OTHER_POLICY = dict(POLICY, window=5)
-RECORDS = [
-    {'id':'ED-A', 'kind':'edition', 'title':'北街通报', 'tags':['街区','north'], 'market':'north', 'enabled': True, 'fee': 1200},
-    {'id':'ED-B', 'kind':'edition', 'title':'北站调查信', 'tags':['街区','north'], 'market':'north', 'enabled': True, 'fee': 1200},
-    {'id':'ED-C', 'kind':'edition', 'title':'河口往事', 'tags':['口述','south'], 'market':'south', 'enabled': True, 'fee': 1000},
-    {'id':'TOUCH-1','kind':'trial','edition':'ED-A','reader':'R-1','market':'north','seen':41,'clicked':42},
-    {'id':'TOUCH-2','kind':'trial','edition':'ED-B','reader':'R-2','market':'north','seen':41,'clicked':43},
-    {'id':'TOUCH-3','kind':'trial','edition':'ED-B','reader':'R-3','market':'north','seen':49,'clicked':50},
-    {'id':'TOUCH-4','kind':'trial','edition':'ED-B','reader':'R-4','market':'north','seen':41,'clicked':None},
+"""街线短报换版成效领域约定与演示数据。"""
+
+EDITIONS = ("old", "new")
+EDITION_LABELS = {"old": "旧版", "new": "新版"}
+REGIONS = ("north", "south")
+REGION_LABELS = {"north": "北区", "south": "南区"}
+TOTAL_CIRCULATION = 1000
+
+# 试读记录按旧版实际印单（北区 200、南区 800）各留 1000 份回执，
+# 各发行区完读率与题目给定的「每百份完读数」完全一致。
+SEED_DISTRIBUTION = {"north": 200, "south": 800}
+SEED_COMPLETION = {
+    "old": {"north": 80, "south": 20},   # 旧版：北区 80/百，南区 20/百
+    "new": {"north": 85, "south": 15},   # 新版：北区 85/百，南区 15/百
+}
+# 入账期间迟到的旧版南区回执：原先没记完读，因此 completed=0。
+LATE_RECEIPT = {
+    "receipt_id": "OLD-SOUTH-LATE-0001",
+    "edition": "old",
+    "region": "south",
+    "completed": 0,
+    "source": "manual-late",
+    "note": "旧版南区迟到回执，原先未记完读",
+}
+
+# 下周只有两张备选印单，每张 1000 份；余下 200 份送另一区。
+CANDIDATE_ORDERS = [
+    {"order_id": "renewal-first", "north_copies": 200, "south_copies": 800,
+     "note": "南区常订户续读优先，预留南区 800 份，余下 200 份给北区书展"},
+    {"order_id": "bookfair-first", "north_copies": 800, "south_copies": 200,
+     "note": "北区书展优先，预留北区 800 份派发位，余下 200 份给南区续读"},
 ]
-Q = {'text': '街区', 'market': 'north', 'day': 54, 'budget_cents': 1500}
-DEMOS = [(Q, 'ED-A'), (dict(Q, text='北站'), 'ED-B'), (dict(Q, budget_cents=900), None), (dict(Q, market='south'), None)]
-COMMANDS = {'log_trial': '登记经过用户同意的独立试读曝光，允许无试读回执。',
-            'reconcile_payment': '回录到账或撤付凭证，按事件日期锁定归因额度。'}
-PUBLISHER_COMMANDS = {'reconcile_payment'}
+
+# 主任最初观察到的换版成效（两地完读率与旧版持平时的历史印单）。
+SIMPSON_HISTORY = {
+    "rates_per_hundred": {"old": {"north": 80, "south": 20},
+                          "new": {"north": 80, "south": 20}},
+    "old_distribution": {"north": 200, "south": 800},
+    "new_north_copies": (200, 500, 800),
+}
+
+PROFILE = {
+    "title": "街线短报·试读版换版成效",
+    "summary": "按同一张印单比较新旧两版的发行区完读率，避免因北区/南区结构不同产生的辛普森式误读。",
+    "object": "新旧两版各 1000 份试读回执与下周 1000 份备选印单",
+    "outcome": "本次采用印单的换版增幅（百分点）与退步区数（完读率低于旧版的发行区个数）",
+    "editions": {edition: EDITION_LABELS[edition] for edition in EDITIONS},
+    "regions": {region: REGION_LABELS[region] for region in REGIONS},
+    "total_circulation": TOTAL_CIRCULATION,
+    "workflow": [
+        "旧版北区 200 份、南区 800 份，每区一栏；新版同样发 1000 份。",
+        "同一印单结构下比较两版，区内完读率持平时换版增幅必须为零。",
+        "下周在续读优先（南 800）与书展优先（北 800）两张印单之间采用一张。",
+        "入账期间旧版南区迟到回执补记，重放不重复计入。",
+        "重启服务后仍可按原版次（旧版）查到这次补记。",
+    ],
+}

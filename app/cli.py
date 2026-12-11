@@ -41,24 +41,29 @@ def command_handler(args, service, actor):
                 return None
             finally:
                 signal.signal(signal.SIGTERM, previous_handler)
-    if command in {"seed", "profile", "demo", "status"}:
-        return getattr(service, command)()
-    if command == "releases":
-        return service.info(actor)
-    if command == "deltas":
-        return service.deltas(actor, args.after, args.ceiling, args.limit)
+    if command in {"seed", "profile", "demo", "status", "candidates", "adopted", "simpson"}:
+        return getattr(service, command)(actor) if command in {"candidates", "adopted", "simpson"} \
+            else getattr(service, command)()
+    if command == "report":
+        return service.report(actor, args.order_id)
+    if command == "adopted-report":
+        return service.adopted_report(actor)
+    if command == "receipts":
+        return service.receipt_listing(actor, args.edition, args.region, args.limit)
+    if command == "receipt":
+        return service.receipt_detail(actor, args.receipt_id)
     if command == "audit":
-        return {"events": service.events(actor, args.after)}
-    if command == "measurements":
-        return service.measurements(actor, args.generation)
+        return service.audit(actor, args.after)
+    if command == "late-receipt":
+        return service.late_receipt(actor, args.key)
     body = input_file(args.input)
-    if command == "search":
-        return service.search(actor, body, args.observe)
-    if command == "preview":
-        return service.preview(actor, body)
-    if command == "feedback":
-        return service.add_feedback(actor, body)
-    return service.edit(actor, command, body, args.key)
+    if command == "add-order":
+        return service.add_order(actor, body, args.key)
+    if command == "adopt":
+        return service.adopt(actor, body, args.key)
+    if command == "register-receipt":
+        return service.register_receipt(actor, body, args.key)
+    raise BusinessError(f"Unknown command: {command}")
 
 
 def main(argv=None):

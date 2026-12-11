@@ -52,5 +52,5 @@ class Store:
 
     def check(self):
         with self.transaction() as db:
-            db.execute("SELECT 1 FROM live").fetchone()
+            db.execute("SELECT 1 FROM receipts").fetchone()
             return db.execute("PRAGMA journal_mode").fetchone()[0]

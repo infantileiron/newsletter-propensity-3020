@@ -1,57 +1,39 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS documents (
-    id TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS editions (
+    edition TEXT PRIMARY KEY,
+    label TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS receipts (
+    receipt_id TEXT PRIMARY KEY,
+    edition TEXT NOT NULL REFERENCES editions(edition),
+    region TEXT NOT NULL CHECK(region IN ('north','south')),
+    completed INTEGER NOT NULL CHECK(completed IN (0,1)),
     sequence INTEGER NOT NULL CHECK(sequence > 0),
-    body TEXT NOT NULL,
-    withdrawn INTEGER NOT NULL CHECK(withdrawn IN (0,1))
+    source TEXT NOT NULL,
+    received TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE TABLE IF NOT EXISTS changes (
-    change_no INTEGER PRIMARY KEY AUTOINCREMENT,
-    document_id TEXT NOT NULL,
-    sequence INTEGER NOT NULL,
-    body TEXT NOT NULL,
-    withdrawn INTEGER NOT NULL,
-    UNIQUE (document_id, sequence)
+CREATE INDEX IF NOT EXISTS receipts_edition_region
+    ON receipts(edition, region, receipt_id);
+CREATE TABLE IF NOT EXISTS print_orders (
+    order_id TEXT PRIMARY KEY,
+    north_copies INTEGER NOT NULL CHECK(north_copies BETWEEN 0 AND 1000),
+    south_copies INTEGER NOT NULL CHECK(south_copies BETWEEN 0 AND 1000),
+    note_text TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK(north_copies + south_copies = 1000)
 );
-CREATE TABLE IF NOT EXISTS policies (
-    revision INTEGER PRIMARY KEY AUTOINCREMENT,
-    body TEXT NOT NULL,
-    author TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS releases (
-    generation INTEGER PRIMARY KEY AUTOINCREMENT,
-    revision INTEGER NOT NULL REFERENCES policies(revision),
-    parent INTEGER REFERENCES releases(generation),
-    high_water INTEGER NOT NULL,
-    checksum TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    actor TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS release_documents (
-    generation INTEGER NOT NULL REFERENCES releases(generation),
-    document_id TEXT NOT NULL,
-    sequence INTEGER NOT NULL,
-    body TEXT NOT NULL,
-    PRIMARY KEY (generation, document_id)
-);
-CREATE TABLE IF NOT EXISTS postings (
-    generation INTEGER NOT NULL REFERENCES releases(generation),
-    term TEXT NOT NULL,
-    document_id TEXT NOT NULL,
-    frequency INTEGER NOT NULL,
-    PRIMARY KEY (generation, term, document_id)
-);
-CREATE TABLE IF NOT EXISTS live (
-    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-    generation INTEGER NOT NULL REFERENCES releases(generation)
+CREATE TABLE IF NOT EXISTS adopted_order (
+    singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+    order_id TEXT NOT NULL REFERENCES print_orders(order_id),
+    actor TEXT NOT NULL,
+    adopted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS journal (
     event INTEGER PRIMARY KEY AUTOINCREMENT,
     actor TEXT NOT NULL,
     action TEXT NOT NULL,
-    generation INTEGER,
     details TEXT NOT NULL,
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -62,21 +44,4 @@ CREATE TABLE IF NOT EXISTS requests (
     response TEXT NOT NULL,
     PRIMARY KEY (actor, key)
 );
-CREATE TABLE IF NOT EXISTS impressions (
-    id TEXT PRIMARY KEY,
-    actor TEXT NOT NULL,
-    generation INTEGER NOT NULL,
-    ids TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS responses (
-    impression TEXT NOT NULL REFERENCES impressions(id) ON DELETE CASCADE,
-    item TEXT NOT NULL,
-    event TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (impression, item, event)
-);
-CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
-CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
-CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
 """

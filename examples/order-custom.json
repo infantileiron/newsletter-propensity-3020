@@ -1,0 +1,6 @@
+{
+  "order_id": "balanced-500",
+  "north_copies": 500,
+  "south_copies": 500,
+  "note": "南北各半的备选印单示例（add-order 输入）"
+}

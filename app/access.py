@@ -5,9 +5,13 @@ import os
 from app.errors import Forbidden, Unauthenticated
 
 ROLE_PERMISSIONS = {
-    "viewer": frozenset({"search", "feedback", "workflow"}),
-    "editor": frozenset({"search", "feedback", "edit", "preview", "workflow"}),
-    "publisher": frozenset({"search", "feedback", "edit", "preview", "workflow", "publish", "audit"}),
+    # 发行主任等查看方：查成效、查印单与回执。
+    "viewer": frozenset({"report", "lookup"}),
+    # 编辑/录入方：额外可补记回执、维护备选印单与预演。
+    "editor": frozenset({"report", "lookup", "register", "edit", "preview"}),
+    # 发布方：额外可采用印单并查看审计。
+    "publisher": frozenset({"report", "lookup", "register", "edit", "preview",
+                            "adopt", "audit"}),
 }
 
 

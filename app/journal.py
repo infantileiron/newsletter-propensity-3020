@@ -2,10 +2,10 @@ from app.errors import Conflict
 from app.jsoncodec import digest, dump, integer, load, text
 
 
-def append(db, actor, action, generation, details):
+def append(db, actor, action, details):
     return db.execute(
-        "INSERT INTO journal(actor,action,generation,details) VALUES (?,?,?,?)",
-        (actor, action, generation, dump(details)),
+        "INSERT INTO journal(actor,action,details) VALUES (?,?,?)",
+        (actor, action, dump(details)),
     ).lastrowid
 
 
@@ -17,6 +17,7 @@ def recent(db, after=0, limit=50):
 
 
 def once(db, actor, key, action, payload, operation):
+    """同一账号同一幂等键重放：内容一致则读回原结果，内容不同则 409。"""
     key = text(key, "idempotency key", 96)
     identity = digest([action, payload])
     saved = db.execute("SELECT fingerprint,response FROM requests WHERE actor=? AND key=?",

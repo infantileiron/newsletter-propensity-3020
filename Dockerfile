@@ -1,6 +1,6 @@
 FROM python:3.11-slim@sha256:2f749ef90f54fd4b3c77cde78eec23ab5b8199d9ac84e4ced6ae523ef223ef7b
 WORKDIR /srv
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 CATALOG_DB=/srv/data/catalog.sqlite3
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 CATALOG_DB=/srv/data/streetline.sqlite3
 COPY --chown=10001:10001 . /srv
 RUN mkdir -p /srv/data && chown 10001:10001 /srv/data && python3 -c "import sys; assert sys.version_info[:3] == (3, 11, 2)"
 USER 10001:10001

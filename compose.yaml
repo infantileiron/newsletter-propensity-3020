@@ -1,8 +1,8 @@
-name: yangfan-155-newsletter-propensity
+name: streetline-edition-effect
 services:
   api:
     build: .
-    image: ${CATALOG_IMAGE:-yangfan-155-newsletter-propensity:local}
+    image: ${CATALOG_IMAGE:-streetline-edition-effect:local}
     ports:
       - "127.0.0.1:${CATALOG_PORT:-19854}:8000"
     environment:

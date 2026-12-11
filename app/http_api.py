@@ -43,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.command == "GET":
                     result = dispatch_get(self.service, actor, path, query)
                 else:
-                    result = dispatch_post(self.service, actor, path, read_body(self),
+                    result = dispatch_post(self.service, actor, path, read_body(self, path),
                                            self.headers.get("Idempotency-Key"))
         except BusinessError as error:
             status = error.status
